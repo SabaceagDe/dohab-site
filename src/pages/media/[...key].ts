@@ -1,4 +1,4 @@
-// Photos déposées depuis l'admin, lues dans le bucket R2 « dohab-photos ».
+// Photos déposées depuis DO HAB Gestion (pointage.dohab.be), lues dans le bucket R2 « dohab-photos ».
 // Adresse publique : /media/r/<réalisation>/<uuid>.webp (ou -m.webp pour la
 // version réduite). Le nom contient un identifiant aléatoire et ne change
 // jamais : le navigateur peut garder l'image en cache un an.
