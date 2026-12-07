@@ -3,7 +3,8 @@
   // - Les pages fixes (mentions légales, images, CSS) sont des fichiers
   //   statiques servis depuis ./dist.
   // - Le Worker (code généré par Astro) sert les pages d'accueil (la galerie
-  //   vient de la base), les photos déposées (/media/*) et tout /admin.
+  //   vient de la base), les photos déposées (/media/*) et /admin
+  //   (qui renvoie vers DO HAB Gestion, pointage.dohab.be/admin).
   "name": "dohab-site",
   "compatibility_date": "2026-09-11",
   "main": "./dist/_worker.js/index.js",
@@ -12,9 +13,9 @@
     "directory": "./dist"
   },
 
-  // Le Worker ne doit être joignable QUE via dohab.be, où Cloudflare Access
-  // protège /admin. L'adresse *.workers.dev et les URL de preview
-  // contourneraient Access : on les coupe.
+  // Le Worker n'est joignable QUE via dohab.be : pas d'adresse *.workers.dev
+  // ni d'URL de preview (elles servaient à contourner Cloudflare Access quand
+  // l'admin vivait ici ; inutiles pour le site public).
   "workers_dev": false,
   "preview_urls": false,
 
@@ -27,18 +28,9 @@
     }
   ],
 
-  // Photos déposées depuis /admin/realisations. Le bucket doit exister avant
-  // le premier déploiement : Cloudflare → R2 → Create bucket → dohab-photos.
+  // Photos des réalisations, déposées depuis DO HAB Gestion (pointage.dohab.be,
+  // qui a le même bucket). Le site les sert sous /media/… (src/pages/media).
   "r2_buckets": [
     { "binding": "PHOTOS", "bucket_name": "dohab-photos" }
-  ],
-
-  // Cloudflare Access (Zero Trust → Access → Applications → l'app "admin").
-  // Le middleware vérifie la signature du jeton Access sur chaque requête
-  // /admin : sans ces deux valeurs, /admin refuse tout en production.
-  "vars": {
-    "ACCESS_TEAM_DOMAIN": "https://bitter-thunder-7422.cloudflareaccess.com",
-    // "Application Audience (AUD) Tag" de l'application Access
-    "ACCESS_AUD": "2e247f36f6433b33c54cbc8b2fc51fc02e79bd0774b5959f3b19781f3b0d9b09"
-  }
+  ]
 }

@@ -2,15 +2,16 @@
 
 Site vitrine DO HAB — Astro, trois langues, Worker Cloudflare + base D1.
 Les pages d'accueil sont rendues à chaque visite (la galerie et les prix
-viennent de la base) ; l'espace interne `/admin` (paiements, réalisations)
-est derrière Cloudflare Access. Les photos déposées vivent dans R2.
+viennent de la base). Les photos déposées vivent dans R2. L'admin
+(paiements, réalisations, calcul) a déménagé dans **DO HAB Gestion**
+(`pointage.dohab.be/admin`, projet `pointage`) : `dohab.be/admin` y renvoie.
 
 ## Démarrer
 
 ```bash
 npm install
 npm run db:local # crée / met à jour la base locale (.wrangler/)
-npm run dev      # http://localhost:4321 — /admin sans connexion en dev
+npm run dev      # http://localhost:4321
 ```
 
 `npm run build` produit le site final dans `dist/`. C'est ce dossier
@@ -22,8 +23,8 @@ qu'on déposera sur Cloudflare Pages ou Netlify.
 | --- | --- |
 | un numéro, un e-mail, la TVA, l'adresse | `src/site.config.ts` |
 | n'importe quel texte visible | `src/i18n/nl.json`, `fr.json`, `en.json` |
-| ajouter / retirer une réalisation, son prix | **dohab.be/admin/realisations** (pas de code) |
-| les teintes du nuancier | `src/data/finitions.ts` |
+| ajouter / retirer une réalisation, son prix | **DO HAB Gestion → Réalisations** (pas de code) |
+| les teintes du nuancier | `src/data/finitions.ts` (+ la copie dans `pointage/src/data/finitions.ts`) |
 | les quatre tuiles de pièce | `src/data/rooms.ts` |
 | les couleurs, la typo, les espacements | `src/styles/tokens.css` |
 | le reste du style | `src/styles/global.css` |
@@ -61,7 +62,7 @@ sœurs en `hreflang`. Pour mettre le français devant, il suffit de changer
 
 ## Réalisations et prix
 
-Gérées dans `/admin/realisations` : photos, pièce, teinte, prix de vente
+Gérées dans DO HAB Gestion (`pointage.dohab.be/admin/realisations`) : photos, pièce, teinte, prix de vente
 (TVA comprise), textes FR (+ NL/EN facultatifs), publication.
 
 - Base : tables `realisations` et `realisation_photos`
@@ -99,33 +100,26 @@ Gérées dans `/admin/realisations` : photos, pièce, teinte, prix de vente
    Chaque `git push` sur `main` relance le build et met le site à jour.
    Domaine et compte au nom de l'entreprise.
 
-## Espace interne `/admin`
+## Base de données et ancien admin
 
-Suivi des paiements clients (total HTVA, versements, reste) et page de
-calcul. Réservé au patron et à Denis via Cloudflare Access.
+La base `dohab-db` (tables `orders`, `payments`, `realisations`,
+`realisation_photos`) appartient à ce projet : ses migrations sont dans
+`migrations/`. DO HAB Gestion (projet `pointage`) s'y branche pour les
+paiements et les réalisations, sans migration de son côté.
 
-| Fichier | Rôle |
-| --- | --- |
-| `migrations/0001_init.sql` | tables `orders` et `payments` |
-| `src/lib/db.ts` | toutes les requêtes SQL |
-| `src/lib/money.ts` | montants en centimes, saisie « 1.250,50 » |
-| `src/lib/forms.ts` | validation des formulaires, messages |
-| `src/middleware.ts` | vérif. du jeton Access, anti-CSRF, no-store |
-| `src/pages/admin/` | pages (`paiements/`, `calcul`) et endpoints (`api/`) |
-
-Le « reste à payer » n'est jamais stocké : total − somme des versements.
-Rien n'est effacé : une suppression remplit `deleted_at`.
+L'ancien admin (`/admin`) a été retiré : `src/middleware.ts` renvoie chaque
+adresse `/admin/…` vers la même page dans Gestion.
 
 En local :
 
 ```bash
 npx wrangler d1 migrations apply dohab-db --local   # une fois
-npm run dev                                          # /admin sans Access en dev
+npm run dev
 ```
 
 Nouvelle migration : `npx wrangler d1 migrations create dohab-db <nom>`,
 l'appliquer en `--local`, puis en `--remote` **avant** de pousser le code
-qui l'utilise.
+qui l'utilise (le projet `pointage` lit aussi ces tables).
 
 ## Ce qu'on ne construit pas
 

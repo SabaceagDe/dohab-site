@@ -1,76 +1,44 @@
 /**
- * Garde de /admin.
+ * dohab.be/admin a déménagé dans DO HAB Gestion (pointage.dohab.be/admin) :
+ * un seul admin pour l'équipe, les paiements et les réalisations, sur la même
+ * base dohab-db. Ici, toute adresse /admin renvoie vers la même page dans
+ * Gestion (mêmes numéros de commande et de réalisation : même base).
  *
- * Cloudflare Access se place devant dohab.be/admin et n'y laisse passer que
- * les e-mails autorisés. Ce middleware vérifie EN PLUS, dans le Worker, la
- * signature du jeton qu'Access ajoute à chaque requête (en-tête
- * Cf-Access-Jwt-Assertion). Défense en profondeur : si Access était mal
- * configuré, ou si le Worker était atteint par une autre route qu'Access ne
- * couvre pas, /admin refuse quand même.
+ * Redirection 302 (temporaire) : les navigateurs ne la mémorisent pas pour
+ * toujours, on peut revenir en arrière. Un formulaire envoyé à l'ancien admin
+ * (page restée ouverte) reçoit 410 : rien n'est enregistré ici.
  *
- * Le site public (pages statiques) ne passe jamais par ici.
+ * Le site public ne passe jamais par ici.
  */
 import { defineMiddleware } from 'astro:middleware';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-// Les clés publiques d'Access, mises en cache par instance du Worker.
-let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
-let jwksTeam = '';
+export const GESTION = 'https://pointage.dohab.be';
 
-function keysFor(team: string) {
-  if (!jwks || jwksTeam !== team) {
-    jwks = createRemoteJWKSet(new URL(`${team}/cdn-cgi/access/certs`));
-    jwksTeam = team;
-  }
-  return jwks;
-}
-
-function deny(status: number, message: string) {
-  return new Response(message, {
-    status,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
-  });
+/** Chemin dans Gestion qui correspond à une adresse de l'ancien admin. */
+export function gestionPath(pathname: string): string {
+  const p = pathname.replace(/\/+$/, '') || '/';
+  if (p === '/admin') return '/admin/paiements';
+  if (p === '/admin/export.csv') return '/admin/paiements.csv';
+  if (/^\/admin\/paiements(\/\d{1,9})?$/.test(p)) return p;
+  if (/^\/admin\/realisations(\/(\d{1,9}|nouvelle))?$/.test(p)) return p;
+  if (p === '/admin/calcul') return p;
+  return '/admin';
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   if (pathname !== '/admin' && !pathname.startsWith('/admin/')) return next();
 
-  // Anti-CSRF : un formulaire posté depuis un autre site porterait le cookie
-  // Access du patron. Tout envoi doit venir de notre propre origine.
+  const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
   const method = context.request.method;
   if (method !== 'GET' && method !== 'HEAD') {
-    const origin = context.request.headers.get('origin');
-    if (origin !== context.url.origin) return deny(403, 'Origine refusée.');
+    return new Response('Cet admin a déménagé : DO HAB Gestion, https://pointage.dohab.be/admin', {
+      status: 410,
+      headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' }
+    });
   }
-
-  if (import.meta.env.DEV) {
-    // `npm run dev` en local : pas d'Access devant localhost.
-    context.locals.user = 'dev@localhost';
-  } else {
-    const env = context.locals.runtime?.env;
-    const team = env?.ACCESS_TEAM_DOMAIN?.replace(/\/+$/, '');
-    const aud = env?.ACCESS_AUD;
-    // On échoue fermé : pas configuré = personne n'entre.
-    if (!team || !aud) return deny(503, 'Admin non configuré (Cloudflare Access).');
-
-    const token = context.request.headers.get('cf-access-jwt-assertion');
-    if (!token) return deny(403, 'Accès refusé.');
-
-    try {
-      const { payload } = await jwtVerify(token, keysFor(team), { issuer: team, audience: aud });
-      context.locals.user = typeof payload.email === 'string' ? payload.email : undefined;
-    } catch {
-      return deny(403, 'Accès refusé.');
-    }
-  }
-
-  // Copie : certaines réponses (redirections) ont des en-têtes non modifiables.
-  const original = await next();
-  const response = new Response(original.body, original);
-  // Données financières : jamais en cache, jamais indexées.
-  response.headers.set('Cache-Control', 'no-store');
-  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-  response.headers.set('Referrer-Policy', 'same-origin');
-  return response;
+  return new Response(null, {
+    status: 302,
+    headers: { ...headers, Location: GESTION + gestionPath(pathname) }
+  });
 });

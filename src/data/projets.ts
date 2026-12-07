@@ -1,6 +1,6 @@
 /**
  * ANCIENNE GALERIE — ne plus modifier : les réalisations se gèrent dans
- * dohab.be/admin/realisations. Ce fichier (avec galerie-auto.json) a été
+ * DO HAB Gestion (pointage.dohab.be/admin/realisations). Ce fichier (avec galerie-auto.json) a été
  * importé dans la base et ne sert plus que de secours si elle ne répond pas.
  *
  * LES RÉALISATIONS ÉCRITES À LA MAIN.

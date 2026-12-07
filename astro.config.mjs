@@ -9,7 +9,8 @@ import cloudflare from '@astrojs/cloudflare';
 // Par défaut les pages sont statiques (générées au build). Celles qui
 // déclarent `export const prerender = false` tournent côté serveur, dans le
 // Worker Cloudflare, avec la base D1 : les trois pages d'accueil (galerie et
-// prix lus dans la base), /media/* (photos R2) et tout /admin.
+// prix lus dans la base), /media/* (photos R2) et /admin, qui renvoie vers DO HAB Gestion
+// (src/middleware.ts).
 //
 // Adaptateur en v12 : c'est la dernière version compatible Astro 5.
 // Les v13/v14 exigent Astro 6/7 — monter Astro sera un chantier séparé.
@@ -24,7 +25,7 @@ export default defineConfig({
     locales: ['nl', 'fr', 'en'],
     routing: { prefixDefaultLocale: false }
   },
-  // l'ancienne page de calcul vit désormais derrière la connexion admin
+  // l'ancienne page de calcul : /admin/calcul, qui renvoie vers DO HAB Gestion
   redirects: {
     '/calcul': '/admin/calcul'
   }
