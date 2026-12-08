@@ -4,7 +4,8 @@ Site vitrine DO HAB — Astro, trois langues, Worker Cloudflare + base D1.
 Les pages d'accueil sont rendues à chaque visite (la galerie et les prix
 viennent de la base). Les photos déposées vivent dans R2. L'admin
 (paiements, réalisations, calcul) a déménagé dans **DO HAB Gestion**
-(`pointage.dohab.be/admin`, projet `pointage`) : `dohab.be/admin` y renvoie.
+(`pointage.dohab.be/admin`, projet `pointage`). dohab.be ne contient que le
+site public : `/admin` et `/calcul` n'existent plus (404).
 
 ## Démarrer
 
@@ -107,8 +108,7 @@ La base `dohab-db` (tables `orders`, `payments`, `realisations`,
 `migrations/`. DO HAB Gestion (projet `pointage`) s'y branche pour les
 paiements et les réalisations, sans migration de son côté.
 
-L'ancien admin (`/admin`) a été retiré : `src/middleware.ts` renvoie chaque
-adresse `/admin/…` vers la même page dans Gestion.
+L'ancien admin (`/admin`) et ses redirections vers Gestion ont été retirés.
 
 En local :
 
